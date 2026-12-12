@@ -151,8 +151,8 @@ export class REBuilder {
             `\\"(?:(?!${this.src_ZCc}|["]).){1,100}\\"|` +
             `\\'(?:(?!${this.src_ZCc}|[']).){1,100}\\'|` +
 
-            // allow `I'm_king` if no pair found
-            `\\'(?=${this.get_pseudo_letter().source}|[-])|` +
+            // Allow unpaired apostrophes in `I'm_king`, `10'-x` and Odysee links like `words':0` (#109).
+            `\\'(?=${this.get_pseudo_letter().source}|[-]|:[a-zA-Z0-9])|` +
 
             // 1. google has many dots in "google search" links (#66, #81).
             // github has ... in commit range links,
