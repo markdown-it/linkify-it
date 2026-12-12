@@ -131,6 +131,9 @@ google.xxx
 (Scoped http://example.com/foo_bar)
 http://example.com/foo_bar
 
+Read more. (See https://example.com/docs.)
+https://example.com/docs
+
 http://example.com/foo_bar_(wiki)
 
 http://foo.com/blah_blah_[other]

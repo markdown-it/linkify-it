@@ -167,7 +167,7 @@ export class REBuilder {
             // This may be narrowed down later via separate rule.
             '\\.{2,20}[:]?[a-zA-Z0-9%/&]|' +
 
-            `\\.(?!${this.src_ZCc}|[.]|$)|` +
+            `\\.(?!${this.src_ZCc}|[.)]|$)|` +
             (this.opts['---']
               ? '\\-(?!--(?:[^-]|$))(?:-{0,19})|' // `---` => long dash, terminate
               : '\\-{1,20}|'
