@@ -26,6 +26,9 @@
     "lib/",
     "build/"
   ],
+  "publishConfig": {
+    "tag": "v5-legacy"
+  },
   "license": "MIT",
   "funding": [
     {
@@ -44,8 +47,7 @@
     "doc": "node support/build_doc.mjs",
     "build": "rollup -c support/rollup.config.mjs",
     "gh-pages": "npm run demo && npm run doc && gh-pages -d demo -f",
-    "prepack": "npm test && npm run build && npm run demo && npm run doc",
-    "postpublish": "npm run gh-pages"
+    "prepack": "npm test && npm run build"
   },
   "dependencies": {
     "uc.micro": "^2.0.0"
