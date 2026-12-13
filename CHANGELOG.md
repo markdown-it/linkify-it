@@ -1,3 +1,9 @@
+5.0.3 / 2026-12-13
+------------------
+
+- Fixed DoS caused by repeated scans of invalid relative-protocol links.
+
+
 5.0.2 / 2026-07-02
 ------------------
 
