@@ -64,6 +64,9 @@ const defaultSchemas = {
   'ftp:': 'http:',
   '//': {
     validate: function (text, pos, self) {
+      // Reject `://` & `///` before scanning the tail to avoid repeated scans.
+      if (pos >= 3 && (text[pos - 3] === ':' || text[pos - 3] === '/')) { return 0 }
+
       const tail = text.slice(pos)
 
       if (!self.re.no_http) {
@@ -83,9 +86,6 @@ const defaultSchemas = {
       }
 
       if (self.re.no_http.test(tail)) {
-        // should not be `://` & `///`, that protects from errors in protocol name
-        if (pos >= 3 && text[pos - 3] === ':') { return 0 }
-        if (pos >= 3 && text[pos - 3] === '/') { return 0 }
         return tail.match(self.re.no_http)[0].length
       }
       return 0
