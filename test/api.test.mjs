@@ -202,6 +202,27 @@ describe('API', function () {
     assert.strictEqual(l.match('google.com.')[0].text, 'google.com')
   })
 
+  it('should not recognize a truncated fuzzy domain', function () {
+    const l = new LinkifyIt({ fuzzyLink: true })
+
+    assert.strictEqual(l.test(`${'a'.repeat(80)}.example.com`), false)
+  })
+
+  it('should preserve surrogate pairs at the fuzzy window boundary', function () {
+    const l = new LinkifyIt({ fuzzyLink: true })
+    const host = `${'a'.repeat(63)}.com`
+
+    assert.strictEqual(l.match(`𐄀${host}`)?.[0].text, host)
+  })
+
+  it('should not scan fuzzy paths inside earlier links', function () {
+    const l = new LinkifyIt({ fuzzyLink: true, fuzzyIP: true })
+    l.re.get_path_validator().exec = () => assert.fail('Unexpected fuzzy path scan')
+
+    const links = ['mailto:x+a.com/a@b.com', 'mailto:x+1.2.3.4/a@b.com']
+    assert.deepStrictEqual(l.match(`${links.join('/')}/`).map(m => m.text), links)
+  })
+
   it('set option: fuzzyEmail', function () {
     const l = new LinkifyIt({ fuzzyEmail: false })
 
@@ -222,6 +243,7 @@ describe('API', function () {
 
     assert.strictEqual(l.test('1.1.1.1.'), true)
     assert.strictEqual(l.match('1.1.1.1.')[0].text, '1.1.1.1')
+    assert.strictEqual(l.test('1.2.3.400'), false)
   })
 
   it('should not hang in fuzzy mode with sequences of astrals', function () {
@@ -242,6 +264,15 @@ describe('API', function () {
 
     assert.strictEqual(l.match('http://e.com/foo---bar')[0].text, 'http://e.com/foo')
     assert.strictEqual(l.match('text@example.com---foo')[0].text, 'text@example.com')
+
+    l.set({ fuzzyLink: true })
+    assert.strictEqual(l.match('abc.com---foo.org')[0].text, 'abc.com---foo.org')
+
+    l.set({ fuzzyIP: true })
+    assert.deepStrictEqual(
+      l.match('a+1.2.3.4---foo.com 1.2.3.4---foo.com').map(m => m.text),
+      ['a+1.2.3.4---foo.com', '1.2.3.4']
+    )
   })
 
   it('should find a match at the start', function () {

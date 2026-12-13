@@ -282,9 +282,12 @@ export class LinkifyIt {
 
     if (this.__opts__.fuzzyLink && this.__schemas__['http:']) {
       // guess schemaless links
-      re = this.re.get_fuzzy_link_search()
-      re.lastIndex = 0
-      if (re.exec(text) !== null) { return true }
+      if (this.__opts__.fuzzyIP) {
+        re = this.re.get_fuzzy_ipv4_search()
+        re.lastIndex = 0
+        if (re.test(text)) { return true }
+      }
+      if (this.findFuzzyLinkHost(text, 0)) { return true }
     }
 
     if (this.__opts__.fuzzyEmail && this.__schemas__['mailto:']) {
@@ -304,6 +307,41 @@ export class LinkifyIt {
     }
 
     return false
+  }
+
+  private findFuzzyLinkHost (text: string, pos: number): MatchCandidate | undefined {
+    const re = this.re.get_tld_search()
+    re.lastIndex = pos
+
+    let m
+    while ((m = re.exec(text)) !== null) {
+      // Check the complete host, with 64 code units before the TLD.
+      // Keep two code units before pos for a possible Unicode separator.
+      let start = Math.max(0, pos - 2, m.index - 64)
+      // Include the whole surrogate pair if the window starts between its halves.
+      if (start > 0 &&
+          text.charCodeAt(start) >= 0xDC00 && text.charCodeAt(start) <= 0xDFFF &&
+          text.charCodeAt(start - 1) >= 0xD800 && text.charCodeAt(start - 1) <= 0xDBFF) {
+        start--
+      }
+      const hostRe = start === 0
+        ? this.re.get_fuzzy_link_host_at_start_validator()
+        : this.re.get_fuzzy_link_host_validator()
+      const host = hostRe.exec(text.slice(start, re.lastIndex))
+      if (!host) { continue }
+
+      const index = re.lastIndex - host[1].length
+      if (index < pos) { continue }
+
+      // A permitted --- boundary can still be inside a longer valid host.
+      if (this.__opts__['---'] && text[re.lastIndex] === '-') {
+        const fullHost = this.re.get_fuzzy_url_host().exec(text.slice(index))
+        if (fullHost && fullHost[0].length > host[1].length) { continue }
+      }
+
+      return { schema: '', index, lastIndex: re.lastIndex }
+    }
+    return undefined
   }
 
   /**
@@ -334,14 +372,17 @@ export class LinkifyIt {
   match (text: string): Match[] | null {
     const result: Match[] = []
     const schemaRe = this.re.get_schema_search()
-    let fuzzyLinkRe: RegExp | undefined
+    let fuzzyIPRe: RegExp | undefined
     let mailHostRe: RegExp | undefined
     let mailNameRe: RegExp | undefined
+    let fuzzyDomainCandidate: MatchCandidate | undefined
+    let fuzzyIPCandidate: MatchCandidate | undefined
     let fuzzyLinkCandidate: MatchCandidate | undefined
     let fuzzyEmailCandidate: MatchCandidate | undefined
     let schemaPrefix: MatchCandidate | undefined
     let schemaDone = false
-    let fuzzyLinkDone = false
+    let fuzzyDomainDone = !this.__opts__.fuzzyLink || !this.__schemas__['http:']
+    let fuzzyIPDone = fuzzyDomainDone || !this.__opts__.fuzzyIP
     let fuzzyEmailDone = false
     let pos = 0
 
@@ -349,9 +390,9 @@ export class LinkifyIt {
 
     schemaRe.lastIndex = 0
 
-    if (this.__opts__.fuzzyLink && this.__schemas__['http:']) {
-      fuzzyLinkRe = this.re.get_fuzzy_link_search()
-      fuzzyLinkRe.lastIndex = 0
+    if (!fuzzyIPDone) {
+      fuzzyIPRe = this.re.get_fuzzy_ipv4_search()
+      fuzzyIPRe.lastIndex = 0
     }
 
     if (this.__opts__.fuzzyEmail && this.__schemas__['mailto:']) {
@@ -388,33 +429,43 @@ export class LinkifyIt {
         }
       }
 
-      if (fuzzyLinkRe && !fuzzyLinkDone && (!fuzzyLinkCandidate || fuzzyLinkCandidate.index < pos)) {
-        if (fuzzyLinkRe.lastIndex < scanFrom) { fuzzyLinkRe.lastIndex = scanFrom }
+      if ((!fuzzyDomainDone || !fuzzyIPDone) && (!fuzzyLinkCandidate || fuzzyLinkCandidate.index < pos)) {
+        if (!fuzzyDomainDone && (!fuzzyDomainCandidate || fuzzyDomainCandidate.index < pos)) {
+          fuzzyDomainCandidate = this.findFuzzyLinkHost(text, pos)
+          if (!fuzzyDomainCandidate) { fuzzyDomainDone = true }
+        }
 
-        for (;;) {
-          const m = fuzzyLinkRe.exec(text)
-          if (!m) {
-            fuzzyLinkDone = true
-            fuzzyLinkCandidate = undefined
-            break
+        if (fuzzyIPRe && !fuzzyIPDone && (!fuzzyIPCandidate || fuzzyIPCandidate.index < pos)) {
+          if (fuzzyIPRe.lastIndex < pos - 2) { fuzzyIPRe.lastIndex = pos - 2 }
+
+          for (;;) {
+            const m = fuzzyIPRe.exec(text)
+            if (!m) {
+              fuzzyIPDone = true
+              fuzzyIPCandidate = undefined
+              break
+            }
+
+            fuzzyIPCandidate = {
+              schema: '',
+              index: fuzzyIPRe.lastIndex - m[1].length,
+              lastIndex: fuzzyIPRe.lastIndex
+            }
+
+            if (fuzzyIPCandidate.index >= pos) { break }
           }
+        }
 
-          fuzzyLinkCandidate = {
-            schema: '',
-            index: m.index + m[1].length,
-            lastIndex: m.index + m[0].length
-          }
-
-          if (fuzzyLinkCandidate.index >= pos) { break }
-          if (fuzzyLinkRe.lastIndex < scanFrom) { fuzzyLinkRe.lastIndex = scanFrom }
+        // Prefer IPv4 when both forms start at the same position.
+        fuzzyLinkCandidate = fuzzyDomainCandidate
+        if (fuzzyIPCandidate && (!fuzzyLinkCandidate || fuzzyIPCandidate.index <= fuzzyLinkCandidate.index)) {
+          fuzzyLinkCandidate = fuzzyIPCandidate
         }
       }
 
       let fuzzyCandidate = fuzzyEmailCandidate
       if (!fuzzyCandidate ||
-        (fuzzyLinkCandidate &&
-          (fuzzyLinkCandidate.index < fuzzyCandidate.index ||
-            (fuzzyLinkCandidate.index === fuzzyCandidate.index && fuzzyLinkCandidate.lastIndex > fuzzyCandidate.lastIndex)))) {
+        (fuzzyLinkCandidate && fuzzyLinkCandidate.index < fuzzyCandidate.index)) {
         fuzzyCandidate = fuzzyLinkCandidate
       }
 
@@ -467,6 +518,20 @@ export class LinkifyIt {
             (fuzzyEmailCandidate.index === candidate.index && fuzzyEmailCandidate.lastIndex > candidate.lastIndex)))) {
         candidate = fuzzyEmailCandidate
       }
+
+      // Read the fuzzy path only if no confirmed link starts earlier.
+      // Otherwise another rule can discard it and cause repeated scans of the same tail.
+      if (fuzzyLinkCandidate && (!candidate || fuzzyLinkCandidate.index <= candidate.index)) {
+        const pathRe = this.re.get_path_validator()
+        pathRe.lastIndex = fuzzyLinkCandidate.lastIndex
+        const path = pathRe.exec(text)
+        fuzzyLinkCandidate = {
+          schema: '',
+          index: fuzzyLinkCandidate.index,
+          lastIndex: path ? pathRe.lastIndex : fuzzyLinkCandidate.lastIndex
+        }
+      }
+
       if (!candidate ||
         (fuzzyLinkCandidate &&
           (fuzzyLinkCandidate.index < candidate.index ||

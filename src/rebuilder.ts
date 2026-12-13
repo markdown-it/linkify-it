@@ -263,16 +263,14 @@ export class REBuilder {
     )
   }
 
-  get_fuzzy_url_host_port () {
+  get_fuzzy_url_host () {
     // - TLD as anchor
     // - No local domains
-    return this.cache.fuzzy_url_host_port ??= new RegExp(
-      '(?:' +
-        (this.opts.fuzzyIP ? this.get_ipv4_addr().source + '|' : '') +
-        `(?:(?:(?:${this.get_domain().source})\\.){1,10}(?:${this.get_tld().source}))` +
-      ')' +
+    return this.cache.fuzzy_url_host ??= new RegExp(
+      `(?:(?:${this.get_domain().source})\\.){1,10}(?:${this.get_tld().source})` +
       // No port in fuzzy links to reduce search
-      this.get_host_terminator().source
+      this.get_host_terminator().source,
+      'i'
     )
   }
 
@@ -317,14 +315,43 @@ export class REBuilder {
     )
   }
 
-  get_fuzzy_link_search () {
-    return this.cache.link_fuzzy_search ??= new RegExp(
-        // Fuzzy link can't be prepended with .:/\- and non punctuation.
-        // but can start with > (markdown blockquote)
-        `(^|(?![.:/\\-_@])(?:[$+<=>^\`|\uff5c]|${this.src_ZPCc}))` +
-        `(?:(?![$+<=>^\`|\uff5c])${this.get_fuzzy_url_host_port().source}${this.get_path().source})`,
+  get_tld_search () {
+    return this.cache.tld_search ??= new RegExp(
+      `\\.(?:${this.get_tld().source})` +
+      this.get_host_terminator().source,
       'ig'
     )
+  }
+
+  get_fuzzy_ipv4_search () {
+    return this.cache.fuzzy_ipv4_search ??= new RegExp(
+      `(?:^|(?![.:/\\-_@])(?:[$+<=>^\`|\uff5c]|${this.src_ZPCc}))` +
+      `(${this.get_ipv4_addr().source})` +
+      this.get_host_terminator().source,
+      'ig'
+    )
+  }
+
+  get_fuzzy_link_host_validator () {
+    return this.cache.fuzzy_link_host_validator ??= new RegExp(
+      // Fuzzy links cannot follow .:/-_, @ or non-punctuation, but > is allowed.
+      `(?![.:/\\-_@])(?:[$+<=>^\`|\uff5c]|${this.src_ZPCc})` +
+      `((?![$+<=>^\`|\uff5c])${this.get_fuzzy_url_host().source})$`,
+      'i'
+    )
+  }
+
+  get_fuzzy_link_host_at_start_validator () {
+    return this.cache.fuzzy_link_host_at_start_validator ??= new RegExp(
+      // Only the start of the original text can substitute for a separator.
+      `(?:^|(?![.:/\\-_@])(?:[$+<=>^\`|\uff5c]|${this.src_ZPCc}))` +
+      `((?![$+<=>^\`|\uff5c])${this.get_fuzzy_url_host().source})$`,
+      'i'
+    )
+  }
+
+  get_path_validator () {
+    return this.cache.path_validator ??= new RegExp(this.get_path().source, 'iy')
   }
 
   get_http_validator () {
