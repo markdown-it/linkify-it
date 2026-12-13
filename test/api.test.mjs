@@ -145,6 +145,12 @@ describe('API', function () {
     assert.strictEqual(match[2].text, 'ftp://google.com')
   })
 
+  it('should exclude Unicode punctuation from domains', function () {
+    const l = new LinkifyIt()
+
+    assert.strictEqual(l.match('http://a.com𐄀b.com')[0].text, 'http://a.com')
+  })
+
   it('normalize', function () {
     const l = new LinkifyIt()
 

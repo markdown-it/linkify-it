@@ -66,7 +66,7 @@ export class REBuilder {
       // All possible word characters (everything without punctuation, spaces & controls)
       // Defined via punctuation & spaces to save space
       // Should be something like \p{\L\N\S\M} (\w but without `_`)
-      `(?:(?!${this.get_text_separators().source}|${this.src_ZPCc})${this.src_Any})`
+      `(?:(?!${this.get_text_separators().source}|${this.src_ZPCc})(?:${this.src_Any}))`
     )
   }
 
