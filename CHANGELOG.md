@@ -1,3 +1,14 @@
+6.1.1 / 2026-12-13
+------------------
+
+- Fixed DoS caused by repeated scans of invalid relative-protocol links.
+- Optimized fuzzy link detection performance (#126).
+- Fixed Unicode character grouping in regular expressions.
+- Fixed trailing period handling before unmatched closing parentheses (#135).
+- Allowed apostrophes before a colon followed by an alphanumeric character in
+  URL paths (#109).
+
+
 6.1.0 / 2026-07-23
 ------------------
 
