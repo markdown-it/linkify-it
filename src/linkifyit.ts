@@ -77,17 +77,14 @@ const defaultSchemas: Record<string, Schema> = {
   'ftp:': web_schema,
   '//': {
     validate: function (text: string, pos: number, self: LinkifyIt) {
+      // Reject `://` & `///` before scanning the tail to avoid repeated scans.
+      if (pos >= 3 && (text[pos - 3] === ':' || text[pos - 3] === '/')) { return 0 }
+
       const re = self.re.get_relative_proto_validator()
       re.lastIndex = pos
 
       const m = re.exec(text)
-      if (m) {
-        // should not be `://` & `///`, that protects from errors in protocol name
-        if (pos >= 3 && text[pos - 3] === ':') { return 0 }
-        if (pos >= 3 && text[pos - 3] === '/') { return 0 }
-        return m[0].length
-      }
-      return 0
+      return m ? m[0].length : 0
     },
     normalize: (match: Match, self: LinkifyIt) => self.normalize(match)
   },

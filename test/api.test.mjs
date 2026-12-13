@@ -135,6 +135,14 @@ describe('API', function () {
     assert.ok(!l.testSchemaAt('http://google.com', 'bad_schema:', 6))
   })
 
+  it('should not scan relative-protocol tails after invalid prefixes', function () {
+    const l = new LinkifyIt()
+    l.re.get_relative_proto_validator().exec = () => assert.fail('Unexpected relative-protocol scan')
+
+    assert.strictEqual(l.testSchemaAt('://a.bb/path', '//', 3), 0)
+    assert.strictEqual(l.testSchemaAt('///a.bb/path', '//', 3), 0)
+  })
+
   it('correct cache value', function () {
     const l = new LinkifyIt({ fuzzyLink: true })
 
