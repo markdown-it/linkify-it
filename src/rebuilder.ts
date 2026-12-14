@@ -237,9 +237,9 @@ export class REBuilder {
 
   get_domain () {
     return this.cache.src_domain ??= new RegExp(
+      // No separate `xn--` branch: the last one covers punycode labels,
+      // and overlapping alternatives cause exponential backtracking.
       '(?:' +
-        this.get_xn().source +
-        '|' +
         `(?:${this.get_pseudo_letter().source})` +
         '|' +
         `(?:${this.get_pseudo_letter().source}(?:-|${this.get_pseudo_letter().source}){0,61}${this.get_pseudo_letter().source})` +

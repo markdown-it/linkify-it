@@ -18,4 +18,10 @@ describe('pathological cases', function () {
     // the mailto validator to the end of the tail => O(n^2) without a fix.
     new LinkifyIt().match('mailto:'.repeat(100000))
   })
+
+  it('should not hang on hosts with many "xn--" labels', { timeout: 10000 }, function () {
+    // ~2.5 MiB input. Overlapping alternatives for punycode labels caused
+    // exponential backtracking when the host match fails.
+    new LinkifyIt().match(`http://${'xn--aa.'.repeat(10)}xn--aa_ `.repeat(30000))
+  })
 })
