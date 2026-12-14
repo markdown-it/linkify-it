@@ -1,3 +1,9 @@
+5.0.4 / 2026-12-14
+------------------
+
+- Fixed DoS caused by exponential backtracking when matching domain names.
+
+
 5.0.3 / 2026-12-13
 ------------------
 
