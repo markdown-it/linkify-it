@@ -44,7 +44,7 @@ describe('links', function () {
 })
 
 describe('not links', function () {
-  const l = new LinkifyIt()
+  const l = new LinkifyIt({ fuzzyLink: true, fuzzyIP: true })
 
   l.normalize = function () {} // kill normalizer
 
