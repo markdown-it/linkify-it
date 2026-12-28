@@ -28,6 +28,9 @@ jobs:
     - name: Test
       run: npm test
 
+    - name: Build docs and demo
+      run: npm run demo
+
     - name: Upload coverage report to coveralls.io
       uses: coverallsapp/github-action@v2
       with:
