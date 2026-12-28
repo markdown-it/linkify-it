@@ -2,8 +2,7 @@
 
 import { createRequire } from 'node:module'
 import { rmSync } from 'node:fs'
-import { rollup } from 'rollup'
-import dts from 'rollup-plugin-dts'
+import { dts } from 'rolldown-plugin-dts'
 import { build } from 'vite'
 
 const require = createRequire(import.meta.url)
@@ -27,12 +26,15 @@ rmSync('build', { recursive: true, force: true })
 
 await build({
   ...common,
+  // Keep Vite's .js exclusion and prevent Oxc from stripping declarations.
+  oxc: { exclude: [/\.js$/, /\.d\.[cm]?ts$/] },
+  plugins: [dts({ generator: 'tsc' })],
   build: {
     ...common.build,
     lib: {
       entry: 'src/index.ts',
       formats: ['es'],
-      fileName: () => 'index.mjs'
+      fileName: (format, name) => name.endsWith('.d') ? 'index.d.ts' : 'index.mjs'
     }
   }
 })
@@ -49,14 +51,3 @@ await build({
     }
   }
 })
-
-const bundle = await rollup({
-  input: 'src/index.ts',
-  plugins: [dts({ tsconfig: './tsconfig.json' })]
-})
-
-try {
-  await bundle.write({ file: 'build/index.d.ts', format: 'es' })
-} finally {
-  await bundle.close()
-}
