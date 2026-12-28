@@ -1,3 +1,10 @@
+5.0.5 / 2026-12-28
+------------------
+
+- Backported several URL parsing limits from v6.
+- Publish to npm with provenance.
+
+
 5.0.4 / 2026-12-14
 ------------------
 
