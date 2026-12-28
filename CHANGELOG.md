@@ -1,3 +1,10 @@
+6.1.3 / 2026-12-28
+------------------
+
+- Improved build configuration and TypeScript declarations.
+- Publish to npm with provenance.
+
+
 6.1.2 / 2026-12-14
 ------------------
 
