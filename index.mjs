@@ -471,10 +471,9 @@ LinkifyIt.prototype.testSchemaAt = function testSchemaAt (text, schema, pos) {
  **/
 LinkifyIt.prototype.match = function match (text) {
   const result = []
-  const type_schemed = []
   const type_fuzzy_link = []
   const type_fuzzy_email = []
-  let m, len, re
+  let m, re
 
   function choose (a, b) {
     if (!a) { return b }
@@ -484,22 +483,6 @@ LinkifyIt.prototype.match = function match (text) {
   }
 
   if (!text.length) { return null }
-
-  // scan for links with schema
-  if (this.re.schema_test.test(text)) {
-    re = this.re.schema_search
-    re.lastIndex = 0
-    while ((m = re.exec(text)) !== null) {
-      len = this.testSchemaAt(text, m[2], re.lastIndex)
-      if (len) {
-        type_schemed.push({
-          schema: m[2],
-          index: m.index + m[1].length,
-          lastIndex: m.index + m[0].length + len
-        })
-      }
-    }
-  }
 
   if (this.__opts__.fuzzyLink && this.__compiled__['http:']) {
     re = this.__opts__.fuzzyIP ? this.re.link_fuzzy_global : this.re.link_no_ip_fuzzy_global
@@ -525,14 +508,38 @@ LinkifyIt.prototype.match = function match (text) {
     }
   }
 
-  const indexes = [0, 0, 0]
+  const indexes = [0, 0]
   let lastIndex = 0
+  let schemed
+  let schemed_pos = 0
+
+  // Validate schemas on demand, to skip those inside of already found links
+  const next_schemed = () => {
+    re = this.re.schema_search
+    for (;;) {
+      re.lastIndex = schemed_pos
+      m = re.exec(text)
+      if (!m) { return null }
+
+      schemed_pos = re.lastIndex
+      const index = m.index + m[1].length
+      if (index < lastIndex) { continue }
+
+      const len = this.testSchemaAt(text, m[2], schemed_pos)
+      if (len) { return { schema: m[2], index, lastIndex: schemed_pos + len } }
+    }
+  }
 
   for (;;) {
+    // `null` means no more links with schema
+    if (schemed === undefined || (schemed && schemed.index < lastIndex)) {
+      schemed = next_schemed()
+    }
+
     const candidates = [
-      type_schemed[indexes[0]],
-      type_fuzzy_email[indexes[1]],
-      type_fuzzy_link[indexes[2]]
+      schemed,
+      type_fuzzy_email[indexes[0]],
+      type_fuzzy_link[indexes[1]]
     ]
 
     const candidate = choose(choose(candidates[0], candidates[1]), candidates[2])
@@ -540,11 +547,11 @@ LinkifyIt.prototype.match = function match (text) {
     if (!candidate) { break }
 
     if (candidate === candidates[0]) {
-      indexes[0]++
+      schemed = undefined
     } else if (candidate === candidates[1]) {
-      indexes[1]++
+      indexes[0]++
     } else {
-      indexes[2]++
+      indexes[1]++
     }
 
     if (candidate.index < lastIndex) { continue }
