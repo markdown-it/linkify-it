@@ -17,7 +17,10 @@
   "types": "build/index.d.ts",
   "exports": {
     ".": {
-      "types": "./build/index.d.ts",
+      "types": {
+        "import": "./build/index.d.mts",
+        "require": "./build/index.d.ts"
+      },
       "require": "./build/index.cjs.js",
       "import": "./build/index.mjs"
     },

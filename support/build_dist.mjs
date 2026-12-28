@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createRequire } from 'node:module'
-import { rmSync } from 'node:fs'
+import { copyFileSync, rmSync } from 'node:fs'
 import { dts } from 'rolldown-plugin-dts'
 import { build } from 'vite'
 
@@ -51,3 +51,6 @@ await build({
     }
   }
 })
+
+// Using the CommonJS declaration for ESM would allow a nonexistent default import.
+copyFileSync('build/index.d.ts', 'build/index.d.mts')
